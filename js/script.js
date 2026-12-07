@@ -1,225 +1,175 @@
-/* ===========================================
-   BYTM - Interactions
-   =========================================== */
+/* =========================================================
+   ByTM AI — Site interactions
+   ========================================================= */
 
-/* ============== CONFIG ============== */
-// TODO: Replace with your real WhatsApp number (country code + number, no +, no spaces)
-const WHATSAPP_NUMBER = "919847868919";
+// WhatsApp number used by the demo form and the floating chat button
+// (country code + number, no "+" or spaces)
+const WHATSAPP_NUMBER = "919895501234";
 
-/* ============== NAV SCROLL ============== */
+const page = window.location.pathname.split('/').pop() || 'index.html';
+
+/* ---------- Nav: scrolled state + active link ---------- */
 const nav = document.querySelector('.nav');
-window.addEventListener('scroll', () => {
-  if (window.scrollY > 10) nav.classList.add('scrolled');
-  else nav.classList.remove('scrolled');
-});
+const onScroll = () => nav && nav.classList.toggle('scrolled', window.scrollY > 12);
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
 
-/* ============== ACTIVE NAV LINK ============== */
-const currentPage = window.location.pathname.split('/').pop() || 'index.html';
 document.querySelectorAll('.nav-links a').forEach(a => {
-  if (a.getAttribute('href') === currentPage) a.classList.add('active');
+  if (a.getAttribute('href') === page) a.classList.add('active');
 });
 
-/* ============== MOBILE FULL-SCREEN NAV ============== */
+/* ---------- Mobile menu ---------- */
 (() => {
-  const hamburger = document.querySelector('.hamburger');
-  if (!hamburger) return;
-
-  const navItems = [
-    { label: 'Home', href: 'index.html' },
-    { label: 'About', href: 'about.html' },
-    { label: 'Services', href: 'services.html' },
-    { label: 'Process', href: 'process.html' },
-    { label: 'Contact', href: 'contact.html' }
+  const burger = document.querySelector('.hamburger');
+  if (!burger) return;
+  const links = [
+    ['Home', 'index.html'],
+    ['Features', 'features.html'],
+    ['About Us', 'about.html'],
+    ['Contact', 'about.html#contact'],
   ];
+  const menu = document.createElement('div');
+  menu.className = 'mobile-nav';
+  menu.innerHTML = `
+    <div>${links.map(([l, h]) => `<a class="m-link${h === page ? ' active' : ''}" href="${h}">${l}<i class="fa-solid fa-arrow-right"></i></a>`).join('')}</div>
+    <a href="about.html#contact" class="btn btn-primary">Book a Free Demo <i class="fa-solid fa-arrow-right"></i></a>`;
+  document.body.appendChild(menu);
 
-  const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi BYTM, I would like to know more about your trademark services.')}`;
-
-  const overlay = document.createElement('div');
-  overlay.className = 'mobile-nav';
-  overlay.innerHTML = `
-    <div class="mobile-nav-top">
-      <a href="index.html" class="logo">
-        <img src="assets/logo.svg" alt="BYTM"/>
-        <span>BYTM</span>
-      </a>
-      <button class="mobile-close" aria-label="Close menu">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-    <nav class="mobile-links">
-      ${navItems.map(i => `<a href="${i.href}"${i.href === currentPage ? ' class="active"' : ''}>${i.label}</a>`).join('')}
-    </nav>
-    <div class="mobile-cta">
-      <a href="${waLink}" target="_blank" rel="noopener" class="btn btn-wa">
-        <i class="fa-brands fa-whatsapp"></i> Chat on WhatsApp
-      </a>
-      <a href="contact.html" class="btn btn-primary">
-        <i class="fa-solid fa-arrow-right"></i> Get Started
-      </a>
-    </div>
-    <div class="mobile-foot">
-      <div class="m-contact">
-        <a href="mailto:hello@bytm.in"><i class="fa-solid fa-envelope"></i> hello@bytm.in</a>
-        <a href="tel:+919847868919"><i class="fa-solid fa-phone"></i> +91 98478 68919</a>
-      </div>
-      <div class="mobile-social">
-        <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-        <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
-        <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
-        <a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
-        <a href="${waLink}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
-      </div>
-      <span style="font-size:.78rem;color:var(--ink-400);">© ${new Date().getFullYear()} BYTM. All rights reserved.</span>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-
-  const closeBtn = overlay.querySelector('.mobile-close');
-  const openMenu = () => {
-    overlay.classList.add('open');
-    hamburger.classList.add('active');
-    document.body.classList.add('menu-open');
+  const toggle = (open) => {
+    menu.classList.toggle('open', open);
+    burger.classList.toggle('active', open);
+    document.body.classList.toggle('menu-open', open);
+    burger.setAttribute('aria-expanded', String(open));
   };
-  const closeMenu = () => {
-    overlay.classList.remove('open');
-    hamburger.classList.remove('active');
-    document.body.classList.remove('menu-open');
+  burger.addEventListener('click', () => toggle(!menu.classList.contains('open')));
+  menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => toggle(false)));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+})();
+
+/* ---------- Scroll reveal ---------- */
+(() => {
+  const els = document.querySelectorAll('.reveal, .panel');
+  if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in')); return; }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  els.forEach(el => io.observe(el));
+})();
+
+/* ---------- FAQ accordion ---------- */
+document.querySelectorAll('.faq-item').forEach(item => {
+  const q = item.querySelector('.faq-q');
+  const a = item.querySelector('.faq-a');
+  q.addEventListener('click', () => {
+    const open = item.classList.toggle('open');
+    q.setAttribute('aria-expanded', String(open));
+    a.style.maxHeight = open ? a.scrollHeight + 'px' : '0';
+  });
+});
+
+/* ---------- Features page: sticky sub-nav scrollspy ---------- */
+(() => {
+  const navLinks = document.querySelectorAll('.feat-nav a');
+  if (!navLinks.length) return;
+  const bar = document.querySelector('.feat-nav');
+  const wrap = document.querySelector('.feat-nav-wrap');
+  const sections = [...navLinks].map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+  // Height of the fixed top nav + sticky feature bar, so sections land just below them
+  const offset = () => (nav ? nav.offsetHeight : 0) + (wrap ? wrap.offsetHeight : 0) + 8;
+
+  let current = null;
+  const setActive = (id) => {
+    if (id === current) return;
+    current = id;
+    navLinks.forEach(a => {
+      const on = a.getAttribute('href') === '#' + id;
+      a.classList.toggle('active', on);
+      // Scroll only the chip bar horizontally; never touch the page's vertical scroll
+      if (on && bar) bar.scrollTo({ left: a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
+    });
   };
 
-  hamburger.addEventListener('click', () => {
-    overlay.classList.contains('open') ? closeMenu() : openMenu();
-  });
-  closeBtn.addEventListener('click', closeMenu);
+  // Which section is under the sticky bar right now
+  const spy = () => {
+    const y = window.scrollY + offset() + 2;
+    let id = sections[0].id;
+    for (const s of sections) if (s.offsetTop <= y) id = s.id;
+    // At the very bottom of the page, the last section wins
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) id = sections[sections.length - 1].id;
+    setActive(id);
+  };
 
-  overlay.querySelectorAll('.mobile-links a, .mobile-cta a').forEach(a => {
-    a.addEventListener('click', closeMenu);
-  });
+  // While a click-triggered scroll is running, keep the clicked chip highlighted
+  // (released when scrolling stops; long safety timeout for browsers without `scrollend`)
+  let locked = false, lockTimer = 0, idleTimer = 0;
+  const unlock = () => { locked = false; clearTimeout(lockTimer); spy(); };
+  window.addEventListener('scroll', () => {
+    if (!locked) { spy(); return; }
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(unlock, 180); // fallback: scroll has been idle
+  }, { passive: true });
+  window.addEventListener('scrollend', () => { if (locked) unlock(); });
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && overlay.classList.contains('open')) closeMenu();
+  const goTo = (id, smooth) => {
+    const s = document.getElementById(id);
+    if (!s) return;
+    const top = Math.max(0, s.offsetTop - offset() + 2);
+    setActive(id);
+    if (Math.abs(window.scrollY - top) < 2) return;
+    locked = true;
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(unlock, 4000);
+    window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+  };
+
+  navLinks.forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    const id = a.getAttribute('href').slice(1);
+    history.replaceState(null, '', '#' + id);
+    goTo(id, true);
+  }));
+
+  // Arriving with a hash (e.g. from the footer links)
+  if (location.hash && document.getElementById(location.hash.slice(1))) {
+    window.addEventListener('load', () => goTo(location.hash.slice(1), false));
+  }
+  spy();
+})();
+
+/* ---------- Demo request form → WhatsApp ---------- */
+(() => {
+  const form = document.querySelector('#demo-form');
+  if (!form) return;
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    const d = Object.fromEntries(new FormData(form).entries());
+    const msg =
+`Hello ByTM AI team, I'd like to book a demo.
+
+Name: ${d.name}
+Organisation: ${d.company || '-'}
+Email: ${d.email}
+Phone: ${d.phone}
+I am a: ${d.role}
+Message: ${d.message || '-'}`;
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    const win = window.open(url, '_blank');
+    if (win) win.opener = null;
+    else window.location.href = url; // popup blocked: open WhatsApp in this tab instead
+    form.closest('.form-card').classList.add('sent');
   });
 })();
 
-/* ============== SCROLL REVEAL ============== */
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('visible');
-      observer.unobserve(entry.target);
-    }
-  });
-}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-
-document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-
-/* ============== FAQ ACCORDION ============== */
-document.querySelectorAll('.faq-q').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const item = btn.closest('.faq-item');
-    const isOpen = item.classList.contains('open');
-    document.querySelectorAll('.faq-item.open').forEach(x => x.classList.remove('open'));
-    if (!isOpen) item.classList.add('open');
-  });
-});
-
-/* ============== STAT COUNTER ============== */
-const counters = document.querySelectorAll('[data-count]');
-const countObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      const el = entry.target;
-      const target = parseInt(el.getAttribute('data-count'), 10);
-      const suffix = el.getAttribute('data-suffix') || '';
-      const duration = 1600;
-      const start = performance.now();
-      const step = (now) => {
-        const p = Math.min((now - start) / duration, 1);
-        const eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = Math.floor(target * eased).toLocaleString() + suffix;
-        if (p < 1) requestAnimationFrame(step);
-        else el.textContent = target.toLocaleString() + suffix;
-      };
-      requestAnimationFrame(step);
-      countObserver.unobserve(el);
-    }
-  });
-}, { threshold: 0.5 });
-counters.forEach(c => countObserver.observe(c));
-
-/* ============== CONTACT FORM → WHATSAPP ============== */
-const contactForm = document.querySelector('#contactForm');
-if (contactForm) {
-  contactForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const data = new FormData(contactForm);
-    const name = (data.get('name') || '').toString().trim();
-    const email = (data.get('email') || '').toString().trim();
-    const phone = (data.get('phone') || '').toString().trim();
-    const service = (data.get('service') || '').toString().trim();
-    const message = (data.get('message') || '').toString().trim();
-
-    if (!name || !email || !message) {
-      alert('Please fill in your name, email, and message.');
-      return;
-    }
-
-    const lines = [
-      `*New Inquiry - BYTM*`,
-      ``,
-      `*Name:* ${name}`,
-      `*Email:* ${email}`,
-      phone ? `*Phone:* ${phone}` : '',
-      service ? `*Service:* ${service}` : '',
-      ``,
-      `*Message:*`,
-      message
-    ].filter(Boolean);
-
-    const text = encodeURIComponent(lines.join('\n'));
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
-
-    const btn = contactForm.querySelector('button[type="submit"]');
-    if (btn) {
-      const orig = btn.innerHTML;
-      btn.innerHTML = '<i class="fa-solid fa-check"></i> Redirecting to WhatsApp...';
-      btn.style.background = 'linear-gradient(135deg, #25D366, #128C7E)';
-      setTimeout(() => {
-        window.open(url, '_blank');
-        btn.innerHTML = orig;
-        btn.style.background = '';
-        contactForm.reset();
-      }, 900);
-    } else {
-      window.open(url, '_blank');
-    }
-  });
-}
-
-/* ============== FLOATING WA BUTTON HREF ============== */
-document.querySelectorAll('[data-wa-link]').forEach(a => {
-  const msg = a.getAttribute('data-wa-msg') || 'Hi BYTM, I would like to know more about your trademark services.';
-  a.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
-});
-
-/* ============== SUBTLE PARALLAX ON HERO CARDS ============== */
-const heroVisual = document.querySelector('.hero-visual');
-if (heroVisual && window.matchMedia('(pointer: fine)').matches) {
-  heroVisual.addEventListener('mousemove', (e) => {
-    const rect = heroVisual.getBoundingClientRect();
-    const x = (e.clientX - rect.left - rect.width / 2) / rect.width;
-    const y = (e.clientY - rect.top - rect.height / 2) / rect.height;
-    heroVisual.querySelectorAll('.hero-card, .hero-logo-badge').forEach((el, i) => {
-      const depth = (i + 1) * 8;
-      el.style.transform = `translate(${x * depth}px, ${y * depth}px)`;
-    });
-  });
-  heroVisual.addEventListener('mouseleave', () => {
-    heroVisual.querySelectorAll('.hero-card, .hero-logo-badge').forEach(el => {
-      el.style.transform = '';
-    });
-  });
-}
-
-/* ============== FOOTER YEAR ============== */
-const yearEl = document.querySelector('#year');
-if (yearEl) yearEl.textContent = new Date().getFullYear();
+/* ---------- Floating WhatsApp button + footer year ---------- */
+(() => {
+  const wa = document.createElement('a');
+  wa.className = 'wa-float';
+  wa.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi, I'd like to know more about ByTM AI.")}`;
+  wa.target = '_blank'; wa.rel = 'noopener';
+  wa.setAttribute('aria-label', 'Chat with us on WhatsApp');
+  wa.innerHTML = '<i class="fa-brands fa-whatsapp"></i>';
+  document.body.appendChild(wa);
+  document.querySelectorAll('[data-year]').forEach(el => el.textContent = new Date().getFullYear());
+})();
